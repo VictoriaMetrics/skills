@@ -12,6 +12,8 @@ allowed-tools: Bash(curl:*), Bash(jq:*), Bash(date:*)
 
 Query VictoriaLogs HTTP API directly via curl. Covers log search, stats queries, field/stream discovery, hits analysis, and facets.
 
+LogsQL query language specification: https://docs.victoriametrics.com/victorialogs/logsql.
+
 ## Environment
 
 ```bash
@@ -35,12 +37,17 @@ When `VM_CURL_CONFIG` is unset, curl reads `/dev/null` and sends no auth header.
 
 ## Critical Rules
 
-- ALWAYS pass `start` on ALL VictoriaLogs endpoints — omitting it scans ALL stored data (extremely expensive). Not technically required by the API, but omitting it is almost never what you want.
+- ALWAYS pass `start` and `end` time filters or use `_time` filter in query, omitting it scans ALL stored data (extremely expensive).
+- use [stream filters](https://docs.victoriametrics.com/victorialogs/logsql/#stream-filter) when possible - it improves performance orders of magnitude. See `/select/logsql/stream_field_names` and `/select/logsql/stream_field_values` APIs for stream field discovery.
+- when looking for values of specific fields, specify them via [fields pipe](https://docs.victoriametrics.com/victorialogs/logsql/#fields-pipe) - it improves query performance and reduces processing time
+- always try applying word or phrase filters right after the time filter, so most of the data is filtered out first
 - `stats_query` uses `time` (ALWAYS pass it explicitly; do not rely on a default), `stats_query_range` uses `start`/`end`/`step`
 - `step` is required for `hits` endpoint
 - `/select/logsql/query` returns JSON Lines (one JSON object per line), NOT a JSON array
 - LogsQL queries with special characters MUST be URL-encoded (use `--data-urlencode` for POST)
-- `stats_query` and `stats_query_range` queries MUST contain a `| stats` pipe
+- `stats_query` and `stats_query_range` queries MUST contain a `| stats` pipe 
+- For detecting repeating log patterns use [collapse_nums](https://docs.victoriametrics.com/victorialogs/logsql/#collapse_nums-pipe) pipe, it can reduce amount of returned data by replacing numeric values with a placeholder
+- Always follow Performance Tips: https://docs.victoriametrics.com/victorialogs/logsql/#performance-tips
 
 ## Core Endpoints
 
