@@ -74,7 +74,7 @@ Compatibility covers vmanomaly-managed state, supported readers, and built-in mo
 
 ### `GET /api/v1/models`
 
-Returns aliases supported by this build. Common v1.30 values include `temporal_envelope`, `temporal_envelope_multivariate`, `mad_online`, `zscore_online`, `quantile_online`, `prophet`, `holtwinters`, and Isolation Forest variants. Never replace the returned list with a hardcoded one.
+Returns aliases supported by this build. Common v1.34 values include `temporal_envelope`, `temporal_envelope_multivariate`, `mad_online`, `zscore_online`, `quantile_online`, `peer_outlier`, `std` and `prophet`. v1.34.0 removed `holtwinters` and the Isolation Forest variants; older builds still list them. Never replace the returned list with a hardcoded one.
 
 ### `GET /api/v1/model/schema?model_class=<alias>`
 

@@ -7,8 +7,10 @@ Use this after profiling real data; consult the [public model-selection guide](h
 - [Decision tree](#decision-tree)
 - [Temporal Envelope](#temporal-envelope)
 - [Simple online models](#simple-online-models)
+- [Seasonal decomposition (`std`)](#seasonal-decomposition-std)
 - [Peer populations](#peer-populations)
 - [Legacy offline models](#legacy-offline-models)
+- [Removed models (v1.34.0)](#removed-models-v1340)
 - [Fit-window and cadence guidance](#fit-window-and-cadence-guidance)
 - [Autotune guidance](#autotune-guidance)
 - [Holiday output (v1.33.0+)](#holiday-output-v1330)
@@ -103,6 +105,17 @@ For other non-trivial temporal profiles, prefer Temporal Envelope, including cha
 
 For stable MAD, Z-score, and online-quantile distributions, use `history_strength > 1` (typically `2`–`3`) to reduce the leverage of new observations without fitting many extra historical cycles. This can reduce fit-time data, CPU, and RAM, but it does not replace coverage of every required seasonal phase and should not anchor a genuinely changing regime.
 
+## Seasonal decomposition (`std`)
+
+Since v1.34.0, `std` is an online, causal OnlineSTL decomposition with bounded state and built-in protection against short spikes. Consider it when the data has fixed cycles of a known number of samples and the user wants separate `trend`, `seasonal` and `resid` series. Prefer Temporal Envelope when the profile needs calendar presets, holidays, forecasts or persistent-shift handling.
+
+- `period` (required) counts samples at the query step, not time: at 5m, daily is `288` and weekly `2016`. Recompute it whenever the step changes.
+- `period` accepts an int or a list. For daily and weekly patterns, use both, for example `[288, 2016]` at 5m. A lone weekly period produces false positives on data with level shifts.
+- The smallest period drives trend and base seasonality and needs two full cycles to initialize, so size the fit window accordingly. Larger periods add seasonal layers that contribute only as much as the data supports.
+- `seasonal_smoothing` (default `0.05`, range `(0, 1]`) sets how fast seasonal profiles adapt; higher values also adapt faster to outliers. `z_threshold` (default `2.5`) sets residual bounds.
+- Seasonal phases follow the query timezone's wall clock, so DST switches do not trigger relearning.
+- When auditing an older configuration: legacy `args` (statsmodels options) are ignored since v1.34.0, and STD state saved by earlier versions requires a fresh fit.
+
 ## Peer populations
 
 On v1.31.0+ servers exposing `peer_outlier`, use it for comparable replicas, hosts or load balancers whose unusual members matter. Queries form independent populations; `groupby` subdivides each query by shared labels. Keep identity labels such as `instance` in query results but out of `groupby`. Require enough aligned reporting peers for `min_peer_count` (default 5) and a strict-majority normal population. It produces per-peer scores, not a multivariate joint score; use a temporal model alongside it for coordinated shifts affecting everyone.
@@ -117,17 +130,17 @@ Do not include offline models in the ordinary candidate set for new configuratio
 
 Temporal Envelope covers the preferred online trend, calendar, holiday, shift, and forecast workflow. Keep Prophet only for an existing legacy configuration or when the user explicitly requests it and validation establishes a material benefit.
 
-### `holtwinters`
+## Removed models (v1.34.0)
 
-Keep Holt-Winters only for an existing legacy configuration or an explicit, validated requirement.
+v1.34.0 removed Holt-Winters and Isolation Forest, deprecated in v1.33.0. Never recommend them. Prophet remains supported.
 
-Holt-Winters (`holtwinters`) is deprecated in v1.33.0, with removal planned for v1.34.0. Plan migration to Temporal Envelope.
+| Removed model | Migrate to |
+|---|---|
+| `holtwinters` | `temporal_envelope` with seasonalities matching the data |
+| `isolation_forest_univariate` | `mad_online`, or a seasonal model for seasonal data |
+| `isolation_forest_multivariate` | `temporal_envelope_multivariate` |
 
-### Isolation Forest
-
-`isolation_forest_univariate` and `isolation_forest_multivariate` are deprecated in v1.33.0, with removal planned for v1.34.0. Plan migration to the corresponding Temporal Envelope model. Prophet remains supported.
-
-Isolation Forest requires periodic refitting and does not extrapolate a temporal forecast. Keep it only for an existing legacy configuration or an explicit, validated feature-space requirement; use Temporal Envelope Multivariate for the normal cross-channel recommendation path.
+v1.34.0+ rejects configs that still use them, including as an AutoTuned `tuned_class_name`, with migration guidance: the service does not start, and a hot reload keeps the running config. Their saved state is discarded. When a configuration for an earlier server still uses one, migrate it before upgrading, and run the new image with `--dryRun` against the config to find remaining uses.
 
 ## Fit-window and cadence guidance
 
