@@ -173,8 +173,11 @@ class BundleTests(unittest.TestCase):
                 result = json.loads(files['values.yaml'] if mode == 'helm' else files['vmanomaly-resource.yaml'])
                 if mode == 'operator':
                     result = result['spec']
-                self.assertEqual(result['extraArgs'], {'eula': 'true'})
-                self.assertNotIn('license', result)
+                    self.assertEqual(result['license'], {'acceptEULA': True})
+                    self.assertNotIn('extraArgs', result)
+                else:
+                    self.assertEqual(result['extraArgs'], {'eula': 'true'})
+                    self.assertNotIn('license', result)
 
     def test_kubernetes_modes(self):
         for mode in ['helm', 'operator']:

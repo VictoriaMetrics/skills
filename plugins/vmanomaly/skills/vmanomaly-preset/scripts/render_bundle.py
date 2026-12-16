@@ -284,7 +284,7 @@ def render(
                     },
                     'configRawYaml': files['vmanomaly.yaml'],
                     **(
-                        {'extraArgs': {'eula': 'true'}}
+                        {'license': {'acceptEULA': True}}
                         if eula
                         else {
                             'license': {
