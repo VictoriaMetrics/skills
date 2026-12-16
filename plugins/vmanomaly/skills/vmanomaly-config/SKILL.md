@@ -125,6 +125,7 @@ Default hierarchy:
 - Use `min_n_samples_seen` to suppress scores during cold-start; express its duration as samples multiplied by query step.
 - For stable MAD, Z-score, or online-quantile data, consider `history_strength > 1` instead of many extra fit cycles; keep enough history to cover every required seasonal phase.
 - Select only calendar presets supported by the profile. Temporal Envelope profiles are timezone- and DST-aware; set `reader.queries.<alias>.tz` (or the reader-level `tz`) to the same IANA timezone used during profiling.
+- Use the timezone of the clock that drives the pattern. A multivariate model learns on one clock: give all of its queries the same `tz` (or set only the reader-level `tz`); with mixed values, v1.34.1+ logs a warning and the model learns calendar patterns in UTC. For one series that mixes regions, split it by region when labels allow, otherwise use the dominant region's timezone.
 - Keep `forecast_at` empty unless the user needs future-state forecasting of monitored metrics. Sizing vmanomaly itself does not require forecasts.
 - Keep multivariate `groupby`, holidays, and other domain structure fixed during autotune.
 
@@ -213,7 +214,7 @@ Provide:
 - self-monitoring integration, with the official dashboard and alert rules recommended for production rather than relying on point-in-time health checks.
 - justified state restoration, retention, hot-reload, persistence, and workload-distribution choices from `references/deployment-readiness.md`.
 
-Generated `/api/vmanomaly/config.yaml` and `/api/vmanomaly/example-alert-rule.yaml` output is a starting point, not proof of correctness. The config endpoint preserves the VMUI/model-spec compatibility shape; before presenting v1.30.2+ deployment YAML, move the four stable business policies to `reader.queries.<alias>`, add `reader.workers` when appropriate, and validate the final configuration.
+Generated `/api/vmanomaly/config.yaml` and `/api/vmanomaly/example-alert-rule.yaml` output is a starting point, not proof of correctness. From v1.34.1 the example rule fires once a streak reaches the configured length; regenerate rules produced by earlier versions, where a streak of exactly that length could end before the rule fired. The config endpoint preserves the VMUI/model-spec compatibility shape; before presenting v1.30.2+ deployment YAML, move the four stable business policies to `reader.queries.<alias>`, add `reader.workers` when appropriate, and validate the final configuration.
 
 ## Efficient Copilot context
 
