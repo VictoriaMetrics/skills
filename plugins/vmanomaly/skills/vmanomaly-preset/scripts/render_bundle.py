@@ -22,6 +22,8 @@ from ruamel.yaml.error import YAMLError
 MAX_INPUT_BYTES = 8 * 1024 * 1024
 # First stable app release accepting explicit ESA acceptance without a license.
 MIN_EULA_VERSION = (1, 33, 0)
+# First VM Operator release with spec.license.acceptEULA; older releases require a license key.
+MIN_OPERATOR_EULA_VERSION = (0, 76, 0)
 
 
 class ArtifactConstructor(SafeConstructor):
@@ -89,6 +91,10 @@ def use_eula(spec: dict[str, Any]) -> bool:
             raise ValueError(
                 'Verify EULA-only support and set eula_verified_adapter_version to the pinned adapter version'
             )
+        if spec['deployment'] == 'operator':
+            operator = re.fullmatch(r'v?(\d+)\.(\d+)\.(\d+)', str(spec['operator_version']))
+            if not operator or tuple(map(int, operator.groups())) < MIN_OPERATOR_EULA_VERSION:
+                raise ValueError('accept_eula on VM Operator requires a stable operator v0.76.0+ version')
     if spec.get('license_secret') or spec.get('license_secret_key'):
         raise ValueError('Choose explicit EULA acceptance or a license Secret, not both')
     return True

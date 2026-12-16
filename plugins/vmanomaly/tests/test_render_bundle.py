@@ -157,7 +157,7 @@ class BundleTests(unittest.TestCase):
                     vmanomaly_image='example/anomaly:v1.33.0',
                     accept_eula=True,
                     chart_version='fixture-chart',
-                    operator_version='fixture-operator',
+                    operator_version='v0.76.0',
                     namespace='monitoring',
                     rule_labels={},
                 )
@@ -178,6 +178,25 @@ class BundleTests(unittest.TestCase):
                 else:
                     self.assertEqual(result['extraArgs'], {'eula': 'true'})
                     self.assertNotIn('license', result)
+
+    def test_eula_operator_requires_accept_eula_release(self):
+        self.spec.update(
+            deployment='operator',
+            vmanomaly_image='example/anomaly:v1.33.0',
+            accept_eula=True,
+            namespace='monitoring',
+            rule_labels={},
+        )
+        for version in ('v0.75.1', '0.75.9', 'fixture-operator', 'v0.76.0-rc1'):
+            with self.subTest(version=version):
+                self.spec.update(operator_version=version, eula_verified_adapter_version=version)
+                with self.assertRaisesRegex(ValueError, 'operator v0.76.0'):
+                    self.render()
+        for version in ('v0.76.0', '0.77.1'):
+            with self.subTest(version=version):
+                self.spec.update(operator_version=version, eula_verified_adapter_version=version)
+                spec = json.loads(self.render()['vmanomaly-resource.yaml'])['spec']
+                self.assertEqual(spec['license'], {'acceptEULA': True})
 
     def test_kubernetes_modes(self):
         for mode in ['helm', 'operator']:
