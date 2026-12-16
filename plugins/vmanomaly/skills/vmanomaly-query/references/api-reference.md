@@ -82,7 +82,7 @@ Returns parameter types, bounds, defaults, descriptions, and allowed values. Use
 
 ### `POST /api/v1/model/validate`
 
-Accepts one JSON model spec containing `class`. A 201 response is successful. A 422 response contains validation details; correct the spec rather than silently dropping user requirements.
+Accepts one JSON model spec containing `class`. A 201 response is successful. A 422 response contains validation details; correct the spec rather than silently dropping user requirements. From v1.34.1, a removed model (Holt-Winters, Isolation Forest, including as an AutoTuned target) returns migration guidance instead of a generic error.
 
 ### `POST /api/v1/config/validate`
 
@@ -90,7 +90,7 @@ Validates a full configuration without applying it. Send YAML with `Content-Type
 
 ### Generated artifacts
 
-`GET /api/vmanomaly/config.yaml` accepts model/query/scheduler parameters and returns YAML. `GET /api/vmanomaly/example-alert-rule.yaml` returns a VMAlert rule. Use `--data-urlencode` for expressions and durations. The config endpoint preserves the VMUI/model-spec compatibility shape. For v1.30.2+ deployment YAML, canonicalize stable business policies under the generated query and validate the complete result; generated output still needs human review.
+`GET /api/vmanomaly/config.yaml` accepts model/query/scheduler parameters and returns YAML. `GET /api/vmanomaly/example-alert-rule.yaml` returns a VMAlert rule; from v1.34.1 it fires once a streak reaches the configured length, so regenerate rules from earlier versions. Use `--data-urlencode` for expressions and durations. The config endpoint preserves the VMUI/model-spec compatibility shape. For v1.30.2+ deployment YAML, canonicalize stable business policies under the generated query and validate the complete result; generated output still needs human review.
 
 ## Server context and query proxy
 
